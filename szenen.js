@@ -110,6 +110,23 @@ function picture(src, w, h, placeholder) {
   t.paint(); t.load = file => { if (!file || location.protocol === 'file:') return; const img = new Image(); img.onload = () => t.paint(img); img.src = file; }; t.load(src); return t;
 }
 
+/* Bausteine für Hopnado, Ringnado und Gatenado */
+const arcGeo = (r, w, a, len, d) => { const s = new T.Shape(); s.absarc(0, 0, r + w, a, a + len, false); s.absarc(0, 0, r - w, a + len, a, true); const g = new T.ExtrudeGeometry(s, {depth: d, bevelEnabled: true, bevelSize: .015, bevelThickness: .02, bevelSegments: 2, curveSegments: Math.max(4, Math.ceil(len * 14))}); g.translate(0, 0, -d / 2); return g; };
+const ringFlat = (a, b) => { const g = new T.RingGeometry(a, b, 48); g.rotateX(-Math.PI / 2); return g; };
+function hopBlock(color, w) {
+  const top = w * .17, m = mat(color, .3, .1), light = mat(0xf7f9fb, .35), g = group(box(w, w * .32, w, w * .08, m, 0, 0, 0));
+  for (const [a, b] of [[.3, .39], [0.001, .15]]) { const r = mesh(ringFlat(a * w, b * w), light, 0, top - w * .008, 0); r.castShadow = false; g.add(r); } g.m = m; return g;
+}
+const swirl = screen(512, 256, (g, w, h) => { g.fillStyle = '#16c8e6'; g.fillRect(0, 0, w, h); g.lineWidth = 26; for (const [o, c] of [[0, '#f4fbff'], [w / 2, '#7b5cff']]) { g.strokeStyle = c; for (const q of [-w, 0, w]) { g.beginPath(); for (let y = -10; y <= h + 10; y += 8) g.lineTo(o + q + y * 1.5, y); g.stroke(); } } }); swirl.paint();
+const swirlMat = patch(new T.MeshStandardMaterial({map: swirl, roughness: .22}));
+const hopBall = r => { const b = mesh(sphere, swirlMat); b.scale.setScalar(r); return b; };
+function gateModel(color, w, h) {
+  const post = mat(color, .3, .3), g = group(box(.09, h, .09, .03, post, -w / 2, 0), box(.09, h, .09, .03, post, w / 2, 0), box(w + .09, .1, .1, .03, post, 0, h / 2)), p = new T.Mesh(new T.PlaneGeometry(w - .08, h - .05), flat({color, transparent: true, opacity: .42, side: T.DoubleSide, depthWrite: false}));
+  p.position.y = -.02; g.add(p); return g;
+}
+const figBody = new T.CapsuleGeometry(.062, .11, 6, 14), figHead = new T.SphereGeometry(.066, 18, 12); figBody.translate(0, .12, 0); figHead.translate(0, .29, 0);
+const figure = c => { const m = mat(c, .35, .05); return group(mesh(figBody, m), mesh(figHead, m)); };
+
 /* 3D-Figuren für den Startbildschirm: rest = Drehung in Ruhe */
 const SYMBOLE = {
   schild() { const g = shieldModel(); g.scale.setScalar(.92); return {g, rest: -.42}; },
@@ -120,6 +137,18 @@ const SYMBOLE = {
   },
   planet() { const g = saturn(); g.scale.setScalar(.78); return {g, rest: 0}; },
   lok() { const g = loco(); g.scale.setScalar(.78); g.position.y = -.82; return {g: group(g), rest: .62}; },
+  huepfball() {
+    const g = group(); [[-.72, -1.02, 0x22c3dd], [.02, -.72, 0xff4f93], [.76, -.42, 0xffa52e]].forEach(([x, y, c], i) => { const b = hopBlock(c, .84); b.position.set(x, y, -i * .25 + .2); g.add(b); });
+    const b = hopBall(.34); b.position.set(-.02, .42, .1); g.add(b); return {g, rest: -.3};
+  },
+  ringe() {
+    const g = group(), cs = [0x18e6ef, 0x7c6bff, 0xff4f93]; [[.5, .4, 4.6], [.84, 2.3, 4.9], [1.18, 4.1, 5.1]].forEach(([r, a, l], i) => g.add(mesh(arcGeo(r, .09, a, l, .16), mat(cs[i], .25, .15, {emissive: cs[i], emissiveIntensity: .25}))));
+    g.add(ball(.17, mat(0xf6f8fa, .12), 0, 0, .1)); return {g, rest: -.45};
+  },
+  tore() {
+    const g = group(gateModel(0x2f8dff, 1.8, 2.1)), l = mesh(new T.PlaneGeometry(2, 1), brickNum('×2', '#ffffff'), 0, .2, .06); g.children[0].position.y = -.05; l.position.y = .48; g.add(l);
+    [[-.5, .5], [0, .62], [.5, .5], [-.25, .95], [.25, .95]].forEach(([x, z]) => { const f = figure(0x3d9bff); f.scale.setScalar(2.1); f.position.set(x, -1.02, z); g.add(f); }); return {g, rest: -.4};
+  },
   icon(p) {
     const t = picture(p.icon, 512, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, p.ton.akzent); q.addColorStop(1, p.ton.farbe); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; font(g, 300, 640); g.fillText((p.kurzname || '?')[0], w / 2, 364); });
     const s = new T.Shape(), a = .86, r = .36; s.absarc(a - r, a - r, r, 0, Math.PI / 2); s.absarc(r - a, a - r, r, Math.PI / 2, Math.PI); s.absarc(r - a, r - a, r, Math.PI, Math.PI * 1.5); s.absarc(a - r, r - a, r, Math.PI * 1.5, Math.PI * 2);
@@ -285,6 +314,98 @@ SZENEN.modellbahn = ui => world([5, 3.1], root => {
   return {tilt: .3, repaint: () => shown = null, tick(t, dt) {
     v += (inp.value / 32 * 5 - v) * ease(dt, 2.4); s += v * dt; const km = Math.round(v / 5 * 160); if (km !== shown) dial.paint(shown = km);
     train.forEach((g, i) => { const u = (s - (i ? .2 + i * 1.72 : 0)) / L, [x, z, q] = at(u); g.position.set(x, -.02, z); g.rotation.y = q; g.wheels.forEach(w => w.rotation.y -= v * dt * 5); });
+  }};
+});
+
+/* Hopnado: der Ball hüpft im Takt von Block zu Block */
+SZENEN.hopnado = ui => world([2.9, 3.1], root => {
+  const path = group(), N = 9, SP = 1.72, Z0 = 2.3, cols = [0x22c3dd, 0xff4f93, 0xffa52e, 0x7c6bff], blocks = [], waves = []; path.rotation.x = .5; path.position.set(0, -.35, 0); root.add(path);
+  const at = k => k < 2 ? 0 : Math.sin(k * 2.39) * .85 + Math.sin(k * 1.13) * .45, lively = k => k > 4 && k % 5 === 0;
+  for (let i = 0; i < N; i++) { const b = hopBlock(cols[i % 4], 1.02); b.k = i; b.pop = 0; path.add(b); blocks.push(b); }
+  const bl = hopBall(.3), trail = Array.from({length: 9}, (_, i) => { const t = new T.Mesh(sphere, flat({color: [0x22e3ef, 0x9a7bff][i % 2], transparent: true, opacity: .4 * (1 - i / 9), depthWrite: false})); path.add(t); return t; }), past = []; path.add(bl);
+  let from = 0, hop = 0, len = 1, streak = 0, x = 0, want = null, boost = false, fall = 0, clock = 0; const TOP = .17;
+  const bx = (k, t) => at(k) + (lively(k) ? Math.sin(t * 1.6 + k) * .28 : 0);
+  const mark = (x, z, big) => { const m = mesh(ringFlat(.9, 1), flat({color: big ? 0xfff2c9 : 0xffffff, transparent: true, side: T.DoubleSide, depthWrite: false}), x, TOP + .03, z); m.s = .3; path.add(m); waves.push(m); };
+  ui.button('Supersprung', () => { boost = true; }); ui.out.textContent = 'Der Ball folgt Maus oder Finger';
+  return {plane: root, aim: v => want = v, tick(t, dt, w) {
+    clock += dt; if (!w.live || calm) want = null; w.pitch = .04;
+    if (fall > 0) { fall -= dt; bl.position.y -= 7 * dt; bl.visible = bl.position.y > -1.1; if (fall <= 0) { from = Math.max(0, from); x = bx(from, clock); hop = 0; len = 1; past.length = 0; bl.visible = true; } }
+    else if (!calm) {
+      hop += dt / (.62 * (len > 1 ? 1.75 : 1)); const goal = want === null ? bx(from + len, clock) : clamp(want * 1.12, -1.9, 1.9); x += (goal - x) * ease(dt, want === null ? 7 : 14);
+      if (hop >= 1) { from += len; hop = 0; const d = Math.abs(x - bx(from, clock)), b = blocks.find(q => q.k === from);
+        if (d > .66) { streak = 0; fall = .7; ui.out.textContent = 'Daneben, nächster Versuch'; }
+        else { const good = d < .2; streak = good ? streak + 1 : 0; if (b) b.pop = 1; mark(x, 0, good); b && (waves[waves.length - 1].k = from); ui.out.textContent = good ? `Perfekt, Serie ${streak}` : 'Gelandet'; }
+        len = boost ? 3 : 1; boost = false; }
+    }
+    const prog = from + hop * len, zOf = k => Z0 - (k - prog) * SP;
+    for (const b of blocks) { while (zOf(b.k) > Z0 + SP * 1.25) { b.k += N; b.m.color.setHex(cols[b.k % 4]); } while (b.k - N > prog - 1.2) b.k -= N; const gone = clamp((zOf(b.k) - Z0) / SP / .7, 0, 1), f = Math.max(.01, Math.min(clamp((zOf(b.k) + 12) / 2.5, .01, 1), 1 - gone)); b.pop *= Math.exp(-dt * 7); b.position.set(bx(b.k, clock), -b.pop * .16 - (1 - f) * 1.2, zOf(b.k)); b.scale.setScalar(f); }
+    if (fall <= 0) bl.position.set(x, TOP + .3 + 4 * hop * (1 - hop) * (len > 1 ? 2.3 : 1.25), Z0); else bl.position.x = x; bl.rotation.x -= dt * 5;
+    past.unshift([bl.position.x, bl.position.y, prog]); past.length = Math.min(past.length, 30); trail.forEach((q, i) => { const p = past[(i + 1) * 3]; q.visible = !!p && fall <= 0; if (p) { q.position.set(p[0], p[1], Z0 + (prog - p[2]) * SP); q.scale.setScalar(.22 * (1 - i / 10)); } });
+    for (let i = waves.length; i--;) { const m = waves[i]; m.s += dt * 2.6; m.scale.setScalar(m.s); m.position.z = Math.min(Z0 + .35, zOf(m.k ?? from)); if ((m.material.opacity -= dt * 1.9) <= 0) { path.remove(m); m.geometry.dispose(); waves.splice(i, 1); } }
+  }};
+});
+
+/* Ringnado: durch die Lücken schießen, der Schwarm wächst */
+SZENEN.ringnado = ui => world([3.55, 3.55], root => {
+  const disc = group(), SEG = 24, SA = Math.PI * 2 / SEG, cols = [0x18e6ef, 0x7c6bff, 0xff4f93, 0xffb02e], mats = cols.map(c => mat(c, .25, .15, {emissive: c, emissiveIntensity: .28})), rings = [], bits = []; disc.rotation.x = -.5; root.add(disc);
+  const Rr = s => 1.15 + s * .43, SHOW = 6, norm = a => (a % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  disc.add(mesh(new T.CircleGeometry(3.6, 96), mat(0x0c1638, .6, .2), 0, 0, -.3)); disc.children[0].castShadow = false;
+  const num = screen(256, 256, (g, w, h, n = 1) => { g.fillStyle = '#fff'; g.textAlign = 'center'; font(g, n > 99 ? 112 : 140, 640); g.fillText(n, w / 2, 176); }); num.paint(1);
+  const core = cyl(.5, .5, .22, mat(0x16224f, .3, .4), 0, 0, 0, 48); core.rotation.x = Math.PI / 2; const face = new T.Mesh(new T.PlaneGeometry(.86, .86), flat({map: num, transparent: true})); face.position.z = .13; const rim = mesh(new T.TorusGeometry(.5, .03, 10, 64), flat({color: 0xffc63d}), 0, 0, .1); disc.add(core, face, rim);
+  const build = (r, s) => { if (r.g) { disc.remove(r.g); r.g.children.forEach(m => m.geometry.dispose()); } r.g = group(); let i = 0; while (i < SEG) { if (!r.seg[i]) { i++; continue; } let j = i; while (j < SEG && r.seg[j]) j++; r.g.add(mesh(arcGeo(Rr(s), .1, i * SA + .03, (j - i) * SA - .06, .2), r.m)); i = j; } disc.add(r.g); };
+  let n = 0; const make = () => { const seg = Array(SEG).fill(1), gap = 5 + Math.floor(rnd(0, 3)); for (let i = 0; i < gap; i++) seg[i] = 0; if (Math.random() < .35) for (let i = 12; i < 16; i++) seg[i] = 0; return {seg, m: mats[n % 4], a: rnd(0, 6.28), w: (n++ % 2 ? 1 : -1) * rnd(.45, .85), k: 1}; };
+  for (let s = 0; s < SHOW; s++) { const r = make(); rings.push(r); build(r, s); }
+  const MAX = 90, swarm = new T.InstancedMesh(new T.SphereGeometry(1, 16, 10), mat(0xf7f9fb, .15, 0, {emissive: 0x2a8fa0, emissiveIntensity: .5}), MAX); swarm.frustumCulled = false; swarm.castShadow = true; disc.add(swarm); const o = new T.Object3D();
+  const beam = mesh(new T.PlaneGeometry(1, .05), flat({color: 0xffffff, transparent: true, opacity: .85, depthWrite: false})), ray = group(beam); beam.position.x = .5; ray.position.z = .05; disc.add(ray);
+  let count = 1, lead = 1.2, fly = 0, k = 0, rings0 = 0, best = 0, rest = 1, slide = 0, want = false, shown = 1, pulse = 0;
+  const reach = () => { let q = 0; while (q < SHOW && !rings[q].seg[Math.floor(norm(lead - rings[q].a) / SA) % SEG]) q++; return q; };
+  const fire = () => { if (fly || slide > .3) { want = true; return; } want = false; k = reach(); fly = .001; };
+  const bg = new T.BoxGeometry(.09, .09, .09);
+  ui.button('Schießen', fire); ui.cursor = 'pointer'; ui.out.textContent = 'Klick, wenn der Strahl durch eine Lücke zeigt';
+  return {plane: disc, press: fire, tilt: .16, tick(t, dt, w) {
+    if (calm && !w.live) dt *= .15; for (const r of rings) { r.a += r.w * dt; r.k += (1 - r.k) * ease(dt, 8); r.g.rotation.z = r.a; r.g.scale.set(r.k, r.k, 1); } slide *= Math.exp(-dt * 8); pulse *= Math.exp(-dt * 6);
+    const now = reach(); if (!fly) { lead += dt * 1.0; if (want && slide <= .3) fire(); else if (!w.live && !calm && (rest -= dt) < 0 && now >= 2) { fire(); rest = rnd(.7, 1.5); } }
+    const far = k ? (k >= SHOW ? Rr(SHOW) + .4 : Rr(k) - .22) : Rr(0) - .2, r0 = .86; let rad = r0;
+    if (fly) { fly += dt * 7; rad = Math.min(far, r0 + fly); if (rad >= far) { fly = 0;
+      if (!k) { count = Math.max(1, Math.floor(count * .6)); ui.out.textContent = 'Daneben, der Schwarm schrumpft'; }
+      else { rings0 += k; count = Math.min(MAX, Math.round(count + 1 + k * (1.4 + count * .18))); best = Math.max(best, k); ui.out.textContent = k > 1 ? `Kette ×${k}, Schwarm ${count}` : `${rings0} ${rings0 === 1 ? 'Ring' : 'Ringe'} geschafft, Schwarm ${count}`;
+        for (let i = 0; i < k; i++) { const r = rings.shift(); for (let j = 0; j < SEG; j += 2) if (r.seg[j]) { const a = r.a + j * SA, b = mesh(bg, r.m, Math.cos(a) * Rr(i), Math.sin(a) * Rr(i), 0), v = rnd(1, 2.6); b.v = new T.Vector3(Math.cos(a) * v, Math.sin(a) * v, rnd(1, 3)); b.life = 1; disc.add(b); bits.push(b); } disc.remove(r.g); r.g.children.forEach(m => m.geometry.dispose()); rings.push(make()); }
+        rings.forEach((r, s) => { build(r, s); r.k = Rr(s + k) / Rr(s); }); slide = 1; }
+      num.paint(count); pulse = 1; } }
+    shown += (count - shown) * ease(dt, 6); const vis = Math.max(1, Math.round(shown)); swarm.count = vis;
+    for (let i = 0; i < vis; i++) { const row = Math.floor(i / 11), c = i % 11, off = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * .15, a = lead + off * (fly ? .55 : 1), rr = (fly ? Math.max(.6, rad - row * .1 - Math.abs(off) * .25) : r0 - row * .045), s = i ? .05 : .1; o.position.set(Math.cos(a) * rr, Math.sin(a) * rr, .12 + row * .05); o.scale.setScalar(s); o.updateMatrix(); swarm.setMatrixAt(i, o.matrix); } swarm.instanceMatrix.needsUpdate = true;
+    const end = now ? (now >= SHOW ? Rr(SHOW - 1) + .3 : Rr(now) - .14) : Rr(0) - .14; ray.visible = !fly; ray.rotation.z = lead; beam.scale.x = end - .95; beam.position.x = .95 + (end - .95) / 2; beam.material.color.setHex(now > 2 ? 0xffc63d : now ? 0xffffff : 0xff4f78); core.scale.setScalar(1 + pulse * .12);
+    for (let i = bits.length; i--;) { const b = bits[i]; b.position.addScaledVector(b.v, dt); b.v.z -= 5 * dt; b.rotation.x += dt * 6; b.scale.setScalar(Math.max(.01, b.life -= dt * 1.5)); if (b.life <= 0) { disc.remove(b); bits.splice(i, 1); } }
+  }};
+});
+
+/* Gatenado: Tore wählen, Trupp vergrößern, Gegner überrennen */
+SZENEN.gatenado = ui => world([3.2, 3.4], root => {
+  const g = group(), HW = 1.7, ZS = 2.6, FAR = -8.5; g.rotation.x = .48; g.position.y = -.42; root.add(g);
+  g.add(box(6.2, .3, 12.5, .08, mat(0x3f9a3a, .8), 0, -.2, -2.75), box(HW * 2 + .5, .06, 12.52, .02, mat(0x474e5c, .75), 0, -.03, -2.75));
+  for (const s of [-1, 1]) g.add(box(.1, .14, 12.52, .03, mat(0xe9edf2, .5), s * (HW + .25), .02, -2.75));
+  const wrap = (z, off) => FAR - .2 + ((z + off - FAR) % 11.9 + 11.9) % 11.9, dashes = [], trees = [], white = mat(0xdfe5ec, .6), leaf = mat(0x1f7a3a, .8), wood = mat(0x6a4526, .8);
+  for (let i = 0; i < 9; i++) { const d = box(.08, .02, .55, .008, white, 0, .012, 0); d.z0 = i * 11.9 / 9; g.add(d); dashes.push(d); }
+  for (let i = 0; i < 10; i++) { const t = group(cyl(.05, .07, .3, wood, 0, .1, 0, 10), mesh(new T.ConeGeometry(.3, .62, 12), leaf, 0, .5), mesh(new T.ConeGeometry(.22, .48, 12), leaf, 0, .84)); t.position.x = (i % 2 ? 1 : -1) * rnd(2.3, 2.8); t.scale.setScalar(rnd(.8, 1.25)); t.z0 = i * 1.19; g.add(t); trees.push(t); }
+  const MAX = 70, army = c => { const m = mat(c, .35, .05), a = [figBody, figHead].map(q => { const i = new T.InstancedMesh(q, m, MAX); i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; g.add(i); return i; }); return a; }, blue = army(0x2f8dff), red = army(0xe8384a), o = new T.Object3D();
+  const spot = i => { const r = .125 * Math.sqrt(i), a = i * 2.39996; return [Math.cos(a) * r, Math.sin(a) * r]; }, radius = n => .125 * Math.sqrt(Math.min(MAX, n));
+  const place = (set, n, x, z, t, push) => { const c = Math.min(MAX, Math.max(0, n)); set.forEach(m => m.count = c); for (let i = 0; i < c; i++) { const [a, b] = spot(i); o.position.set(x + a, Math.abs(Math.sin(t * 9 + i * 1.7)) * .05, z + b + push * Math.max(0, Math.sin(t * 16 + i)) * .12); o.updateMatrix(); set.forEach(m => m.setMatrixAt(i, o.matrix)); } set.forEach(m => m.instanceMatrix.needsUpdate = true); };
+  const tag = bg => { const t = screen(256, 128, (q, w, h, n) => { card(q, 38, 14, w - 76, 100, 50, bg); q.fillStyle = '#fff'; q.textAlign = 'center'; font(q, 70, 640); q.fillText(n, w / 2, 89); }), m = new T.Mesh(new T.PlaneGeometry(.9, .45), flat({map: t, transparent: true})); m.set = n => { if (n !== m.n) t.paint(m.n = n); }; m.rotation.x = -.48; g.add(m); return m; }, tb = tag('#1464d2'), tr = tag('#b81f32');
+  const OPS = [['+5', n => n + 5, 1], ['+10', n => n + 10, 1], ['×2', n => n * 2, 1], ['+15', n => n + 15, 1], ['−4', n => n - 4, 0], ['÷2', n => Math.ceil(n / 2), 0], ['−8', n => n - 8, 0]], labels = {};
+  const gate = () => { const good = OPS[Math.floor(rnd(0, 4))], bad = Math.random() < .7 ? OPS[4 + Math.floor(rnd(0, 3))] : OPS[0], pair = Math.random() < .5 ? [good, bad] : [bad, good], h = group(); pair.forEach((p, i) => { const m = gateModel(p[2] ? 0x2f8dff : 0xe8384a, HW - .08, 1.15); m.position.set((i ? 1 : -1) * HW / 2, .58, 0); const l = new T.Mesh(new T.PlaneGeometry(1.3, .65), labels[p[0]] ||= brickNum(p[0], '#ffffff')); l.position.z = .07; m.add(l); h.add(m); }); g.add(h); return {h, pair}; };
+  const things = []; let n = 6, x = 0, want = null, travel = 0, wave = 0, fight = null, beat = 0, sx = 0;
+  const spawn = z => { wave++; if (wave % 3 === 0) things.push({z, foe: Math.max(3, Math.min(60, Math.round(n * rnd(.45, .8))))}); else things.push({z, ...gate()}); };
+  spawn(-1.2); spawn(-4.4); spawn(-7.6); const say = s => ui.out.textContent = s; say('Lenk deinen Trupp mit Maus oder Finger');
+  return {plane: root, aim: v => want = v, tilt: .16, tick(t, dt, w) {
+    if (!w.live) want = null; if (calm && !w.live) dt = 0; const v = fight ? 0 : 2.1; travel += v * dt; dashes.forEach(d => d.position.z = wrap(d.z0, travel)); trees.forEach(d => d.position.z = wrap(d.z0, travel));
+    const next = things.find(q => q.z < ZS + .1), lim = Math.max(.35, HW - radius(n)), goal = want !== null ? want * 1.1 : next?.pair ? (next.pair[0][1](n) >= next.pair[1][1](n) ? -.85 : .85) : 0; x += (clamp(goal, -lim, lim) - x) * ease(dt, want === null ? 4 : 11);
+    for (const q of things) { q.z += v * dt; if (q.h) { q.h.position.z = q.z; if (q.done) { q.h.scale.y = Math.max(.01, q.h.scale.y - dt * 5); q.h.visible = q.h.scale.y > .02; } }
+      if (q.pair && !q.done && q.z > ZS) { q.done = true; const p = q.pair[x < 0 ? 0 : 1]; n = clamp(p[1](n), 1, 99); say(`Tor ${p[0]}, Trupp ${n}`); }
+      if (q.foe && !fight && q.z > ZS - radius(n) - radius(q.foe) - .12) { fight = q; say('Kampf'); } }
+    if (fight && (beat -= dt) < 0) { beat = .07; fight.foe--; n--; if (fight.foe <= 0) { things.splice(things.indexOf(fight), 1); fight = null; say(`Gewonnen, Trupp ${n}`); } if (n <= 0) { n = 6; if (fight) { things.splice(things.indexOf(fight), 1); fight = null; } say('Neue Runde'); } }
+    for (let i = things.length; i--;) if (things[i].z > 3.3) { if (things[i].h) g.remove(things[i].h); things.splice(i, 1); } const last = Math.min(...things.map(q => q.z), 0); if (last > FAR + 3.2) spawn(FAR);
+    sx += ((n ? x : 0) - sx) * 1; place(blue, n, x, ZS, t, fight ? -1 : 0); const f = things.find(q => q.foe); place(red, f ? f.foe : 0, 0, f ? f.z : 0, t + 1, fight ? 1 : 0);
+    tb.set(n); tb.position.set(x, .78, ZS + .1); tr.visible = !!f; if (f) { tr.set(f.foe); tr.position.set(0, .78, f.z + .1); }
   }};
 });
 
