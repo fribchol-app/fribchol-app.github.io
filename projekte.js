@@ -24,11 +24,12 @@
    farbe         Grundfarbe, alle anderen Töne werden daraus berechnet
    toene         (freiwillig) Töne von Hand festlegen
    symbol        3D-Figur auf dem Startbildschirm:
-                 'icon' (dein App-Icon), 'schild', 'schloss', 'steine', 'planet', 'lok'
+                 'icon' (dein App-Icon), 'schild', 'schloss', 'steine', 'planet',
+                 'huepfball', 'ringe', 'tore', 'lok'
    icon          Bilddatei für symbol 'icon'
    szene         3D-Szene auf der Projektseite:
                  'handy' (zeigt deine Screenshots), 'anrufschutz', 'zeitlimit',
-                 'ballnado', 'planado', 'modellbahn'
+                 'ballnado', 'planado', 'hopnado', 'ringnado', 'gatenado', 'modellbahn'
    bilder        Screenshots für die Szene 'handy', einer oder mehrere
    foto, hinweis (freiwillig) kleines Bild mit Text daneben
    ============================================================ */
@@ -39,7 +40,7 @@ window.PROJEKTE = [
     sichtbar: true,
     name: 'FamilyGuard CallBlocker',
     kurzname: 'CallBlocker',
-    untertitel: 'Schutz vor Spam-Anrufen',
+    untertitel: 'Schutz vor Spam',
     bereich: 'Apps',
     text: 'Blockiert Spam und unbekannte Anrufer, bevor das Telefon klingelt. Kontakte kommen weiterhin durch.',
     punkte: [
@@ -118,6 +119,72 @@ window.PROJEKTE = [
     toene: { hell: '#4b35b8', dunkel: '#1c1258', akzent: '#ffc352', figur: '#ffb83d' },
     symbol: 'planet',
     szene: 'planado'
+  },
+
+  {
+    id: 'ringnado',
+    sichtbar: true,
+    name: 'Ringnado',
+    kurzname: 'Ringnado',
+    untertitel: 'One-Tap-Arcade',
+    bereich: 'Spiele',
+    text: 'Ein Tipp schießt den Ball durch die Lücken drehender Neonringe. Jede Lücke macht den Schwarm größer.',
+    punkte: [
+      'Steuerung mit einem einzigen Tipp',
+      'Tagessturm: jeden Tag für alle dieselben Ringe',
+      'Power-ups und Ketten über mehrere Ringe',
+      '72 Bälle, 14 Sprachen'
+    ],
+    knopf: null,
+    status: 'Erscheint demnächst bei Google Play',
+    farbe: '#0aa5dc',
+    toene: { hell: '#0b82ab', dunkel: '#062d45', akzent: '#7fe6ff', figur: '#4fcdf5' },
+    symbol: 'ringe',
+    szene: 'ringnado'
+  },
+
+  {
+    id: 'hopnado',
+    sichtbar: true,
+    name: 'Hopnado',
+    kurzname: 'Hopnado',
+    untertitel: 'Rhythmus-Spiel',
+    bereich: 'Spiele',
+    text: 'Ein Ball hüpft im Takt von Block zu Block. Jede Landung spielt den nächsten Ton eines Liedes.',
+    punkte: [
+      '28 Welten und 72 Bälle',
+      '58 Lieder und 30 Klänge',
+      'Power-ups wie Supersprung, Rakete und Turbo',
+      'Offline spielbar, 14 Sprachen'
+    ],
+    knopf: null,
+    status: 'Derzeit im Test bei Google Play',
+    farbe: '#ff7a1a',
+    toene: { hell: '#c9540f', dunkel: '#4a1906', akzent: '#ffc07a', figur: '#ff9a4d' },
+    symbol: 'huepfball',
+    szene: 'hopnado'
+  },
+
+  {
+    id: 'gatenado',
+    sichtbar: true,
+    name: 'Gatenado',
+    kurzname: 'Gatenado',
+    untertitel: 'Gate Runner',
+    bereich: 'Spiele',
+    text: 'Du führst deinen Trupp durch Rechentore und machst ihn größer. Im Kampf entscheidet allein die Anzahl.',
+    punkte: [
+      'Tore mit Plus, Minus, Mal und Geteilt',
+      'Kämpfe Gruppe gegen Gruppe, ganz ohne Waffen',
+      'Verschiedene Gegnertypen und Bosse',
+      'Landschaft in 3D-Perspektive'
+    ],
+    knopf: null,
+    status: 'In Entwicklung',
+    farbe: '#7cc22a',
+    toene: { hell: '#54891a', dunkel: '#1b3408', akzent: '#c8f27a', figur: '#a2dd55' },
+    symbol: 'tore',
+    szene: 'gatenado'
   },
 
   {
