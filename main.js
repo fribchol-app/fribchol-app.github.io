@@ -29,7 +29,7 @@ $('projekte').innerHTML = P.map((p, i) => `<section class="p${i % 2 ? ' flip' : 
 $('kontakt').style.background = P.map((p, i) => `radial-gradient(${Math.max(16, 160 / P.length)}% 66% at ${P.length > 1 ? 6 + i / (P.length - 1) * 88 : 50}% 113%,${p.ton.farbe},transparent)`).concat('#140a12').join(',');
 
 /* Startbildschirm: beliebig viele Projekte, Reihen werden automatisch gebildet */
-const wideQ = matchMedia('(min-width:801px)'), perRow = () => wideQ.matches ? (P.length > 6 ? Math.ceil(P.length / 2) : P.length) : Math.min(3, P.length), rows = () => Math.ceil(P.length / perRow());
+const wideQ = matchMedia('(min-width:801px)'), perRow = () => wideQ.matches ? (P.length > (innerWidth >= 1100 ? 8 : 5) ? Math.ceil(P.length / 2) : P.length) : Math.min(3, P.length), rows = () => Math.ceil(P.length / perRow());
 const heroWorld = () => world([7, 1.75], root => {
   const w = {tilt: 0, hot: -1, items: P.map(p => {
     let m; try { m = (SYMBOLE[p.symbol] || SYMBOLE.icon)(p); } catch (e) { console.error(p.id, e); m = SYMBOLE.icon({...p, icon: null}); }
@@ -53,7 +53,8 @@ const stages = [...document.querySelectorAll('.stage')].map(el => {
   return {el, w, zone, sec: el.closest('section'), tint: rgb(p.ton.akzent)};
 });
 const hero = stages[0].w, all = stages.map(s => s.w), links = [...$('namen').children], pools = [...document.querySelectorAll('.pool')];
-const fit = () => { $('start').style.setProperty('--n', perRow()); $('start').style.setProperty('--rows', rows()); }; fit(); wideQ.addEventListener('change', fit);
+const fit = () => { $('start').style.setProperty('--n', perRow()); $('start').style.setProperty('--rows', rows()); }; fit(); addEventListener('resize', fit);
+if (P.length > 6) for (const e of [$('heldenbild'), $('namen')]) e.style.width = 'min(1560px,100% - 40px)';
 if (location.hash.length > 1 && $(location.hash.slice(1))) $(location.hash.slice(1)).scrollIntoView();
 
 /* Darstellung: jede Szene folgt ihrem Platz im Layout */
